@@ -1,0 +1,31 @@
+name: 更新外观价格
+
+on:
+  schedule:
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 抓取并生成 prices.json
+        run: node build-prices.mjs
+      - name: 有变化才提交
+        run: |
+          if [ -z "$(git status --porcelain prices.json)" ]; then
+            echo "价格没变，跳过"
+            exit 0
+          fi
+          git config user.name "jx3-fashion-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add prices.json
+          git commit -m "更新外观价格 $(date -u +%Y-%m-%d)"
+          git push
